@@ -49,4 +49,4 @@ spanners are not read, so a note tied across a barline arrives as two notes.
 
 ## License
 
-CC0.
+CC0, see [LICENSE](LICENSE).
