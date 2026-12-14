@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title= Zuccotash — piano, hands and score</title>
+<meta name="description" content="A piano practice visualizer: sheet music above, a keyboard and moving hands below. Open MIDI, MusicXML or MuseScore files." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314100d'/%3E%3Cpath d='M7 25V9.5A2.5 2.5 0 0 1 9.5 7H22a3 3 0 0 1 3 3v15' stroke='%23d9a765' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M7 25h18' stroke='%23d9a765' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+          <path d="M4 20V6.5c0-1.4 1.1-2.5 2.5-2.5H17a3 3 0 0 1 3 3V20" />
+          <path d="M4 20h16" />
+          <path d="M9 20v-5.5M13 20v-8M17 20v-6" />
+        </svg>
+      </span>
+      <span class="brand-name">Cadenza</span>
+      <span class="brand-tag">score · hands · keys</span>
+    </div>
+
+    <div class="piece-id" id="pieceId">
+      <span class="piece-title" id="pieceTitle">Ode to Joy</span>
+      <span class="piece-meta" id="pieceMeta">Demo score · 2 staves</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="btnDemo" type="button" title="Load the built-in demo">
+        Demo
+      </button>
+      <button class="btn btn-primary" id="btnOpen" type="button">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+          <path d="M8 11V3M5 6l3-3 3 3" /><path d="M2.5 10.5v2A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-2" />
+        </svg>
+        Open score
+      </button>
+      <input type="file" id="fileInput" accept=".mid,.midi,.xml,.musicxml,.mxl,.mscz,.mscx" multiple hidden />
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="sheet-panel" aria-label="Sheet music">
+      <div class="sheet-bar">
+        <div class="sheet-bar-left">
+          <span class="dot" id="sheetDot"></span>
+          <span id="sheetStatus">Rendering score…</span>
+        </div>
+        <div class="sheet-bar-right">
+          <span id="sheetSignature">—</span>
+        </div>
+      </div>
+      <div class="paper-scroll" id="paperScroll">
+        <div class="paper" id="paper">
+          <div id="osmd" class="osmd"></div>
+          <div class="empty-state" id="emptyState">
+            <p class="empty-kicker">Nothing on the stand</p>
+            <h2 class="empty-title">Open a score to begin</h2>
+            <p class="empty-body">Drop a file anywhere, or choose one below.</p>
+            <div class="format-chips">
+              <span>.mid</span><span>.midi</span><span>.musicxml</span><span>.xml</span><span>.mxl</span><span>.mscz</span>
+            </div>
+            <button class="btn btn-primary" id="btnEmptyOpen" type="button">Choose a file</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" aria-label="Keyboard and hands">
+      <div class="stage-glow" aria-hidden="true"></div>
+      <svg id="stageSvg" class="stage-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+      <div class="stage-badge" id="stageBadge">Both hands</div>
+    </section>
+
+    <section class="transport" aria-label="Playback controls">
+      <div class="transport-main">
+        <button class="play-btn" id="btnPlay" type="button" aria-label="Play">
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/></svg>
+        </button>
+        <div class="scrub-wrap">
+          <div class="time-row">
+            <span id="timeNow">0:00</span>
+            <span class="time-sep">/</span>
+            <span id="timeTotal">0:00</span>
+          </div>
+          <div class="scrub" id="scrub" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+            <div class="scrub-track"><div class="scrub-fill" id="scrubFill"></div><div class="scrub-head" id="scrubHead"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="transport-side">
+        <div class="control">
+          <span class="control-label">Tempo</span>
+          <div class="stepper">
+            <button type="button" class="step-btn" id="tempoDown" aria-label="Slower">−</button>
+            <span class="control-value" id="tempoValue">100%</span>
+            <button type="button" class="step-btn" id="tempoUp" aria-label="Faster">+</button>
+          </div>
+        </div>
+
+        <div class="hands-toggle" role="group" aria-label="Hands">
+          <button type="button" class="hand-btn is-on" data-hand="L" id="handL">LH</button>
+          <button type="button" class="hand-btn is-on" data-hand="R" id="handR">RH</button>
+        </div>
+
+        <div class="control volume-control">
+          <span class="control-label">Vol</span>
+          <input type="range" id="volume" min="0" max="100" value="72" aria-label="Volume" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+    <div class="drop-card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 16V4M7 9l5-5 5 5" /><path d="M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3" />
+      </svg>
+      <p>Drop your score</p>
+      <span>MIDI · MusicXML · MuseScore (.mscz)</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.9/build/opensheetmusicdisplay.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
